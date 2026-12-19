@@ -63,7 +63,7 @@
   </script>
   <script defer src="/_vercel/insights/script.js"></script>
 
-  <script>(function(){var t=localStorage.getItem('theme');document.documentElement.setAttribute('data-theme',t||'dark')})()</script>
+  <script>(function(){var t;try{t=localStorage.getItem('theme')}catch{}document.documentElement.setAttribute('data-theme',t||'dark')})()</script>
 
   <style>
     /*
@@ -474,15 +474,104 @@
       .side input { font-size: 1.6rem; }
       .pair { gap: 0.75rem; }
     }
+    body { overflow:auto; }
+    .header { height:3rem; }
+    button, select { font:inherit; color:var(--text-2); background:none; border:0; cursor:pointer; }
+    button:hover, select:hover { color:var(--accent); }
+    :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+    .history, #jump { position:absolute; left:14px; font-size:14px; height:36px; }
+    #jump { display:none; }
+    .quick { width:min(660px,94%); margin:4px auto 12px; flex:none; }
+    .search { display:flex; gap:12px; align-items:center; padding:0 16px; border:1px solid var(--text-3);
+      background:var(--surface); border-radius:12px; color:var(--accent); }
+    .search:focus-within { border-color:var(--accent); }
+    #query { flex:1; min-width:0; background:none; color:var(--text-1); height:50px; border:none; outline:none; font:17px var(--sans); }
+    #query::placeholder { color:var(--text-2); }
+    kbd { border:1px solid var(--text-3); color:var(--text-2); padding:2px 7px; border-radius:4px; }
+    .response { display:flex; align-items:center; justify-content:center; gap:14px; min-height:40px; font-size:14px; color:var(--text-2); }
+    #answer { color:var(--accent); font:500 20px var(--mono); overflow-wrap:anywhere; }
+    .example { font:13px var(--mono); border-bottom:1px dotted var(--text-3); }
+    .grid { flex:1 0 auto; }
+    .tile { min-width:0; min-height:150px; padding:34px 10px 12px; scroll-margin-top:54px; }
+    .cat { top:12px; left:14px; font-size:11px; color:var(--text-2); }
+    .copy { position:absolute; right:6px; top:2px; padding:8px; font-size:13px; }
+    button.mid { font:20px var(--sans); padding:2px; width:34px; height:36px; color:var(--accent); border-radius:50%; }
+    button.mid:hover { background:var(--border); }
+    .side input { font-size:clamp(16px,1.6vw,26px); }
+    .side input:hover { border-color:var(--text-3); }
+    .side input[aria-invalid=true] { border-color:#d66; }
+    .unit-btn,.unit-label { font-size:14px; min-height:30px; margin:0; padding:6px; }
+    .unit-btn { border:0; }
+    .unit-btn::after { content:'⌄'; margin-left:5px; color:var(--accent); }
+    .pair.trio .mid { font-size:16px; }
+    dialog { margin:auto; width:min(420px,94vw); padding:20px; background:var(--surface); color:var(--text-1); border:1px solid var(--border); border-radius:14px; }
+    dialog::backdrop { background:#0009; }
+    dialog header, .record { display:flex; justify-content:space-between; gap:12px; align-items:center; }
+    dialog h2 { font-size:18px; }
+    dialog button { padding:10px 0; font-size:14px; }
+    .record { font:14px var(--mono); border-top:1px solid var(--border); overflow-wrap:anywhere; padding:8px 0; }
+    #records { margin:12px 0; max-height:55vh; overflow:auto; }
+    #toast { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:var(--text-1); color:var(--bg); padding:9px 18px; border-radius:20px; z-index:12; }
+    #toast:empty { display:none; }
+    @media(max-width:1023px) {
+      .header { position:sticky; top:0; background:var(--bg); z-index:15; }
+      #jump { display:block; width:78px; font-size:13px; left:6px; }
+      .history { right:56px; left:auto; }
+      .brand { pointer-events:none; }
+      .unit-btn { min-height:40px; }
+      .side input { font-size:20px; }
+      kbd { display:none; }
+    }
+    @media(max-width:520px) {
+      .brand { font-size:10px; }
+      .history { font-size:12px; right:48px; }
+      .theme-toggle { right:6px; }
+      .example:last-child { display:none; }
+      .response { gap:10px; font-size:13px; }
+      .example { font-size:12px; }
+      .search { padding:0 12px; gap:8px; }
+      #query { font-size:16px; }
+      .grid { grid-template-columns:1fr; }
+      .side input { font-size:23px; }
+    }
+    @media(max-width:360px) {
+      .brand { transform:translateX(-10px); }
+    }
+    #answer:empty { display:none; }
+    @media(prefers-reduced-motion:reduce) { .tile { animation:none; opacity:1; } }
   </style>
 </head>
 
 <body>
   <header class="header">
+    <select id="jump" aria-label="Jump to converter"><option disabled selected>Jump to</option><option value="top">Search</option></select>
     <h1 class="brand"><span class="brand-left">Zero</span><span class="brand-mark" aria-hidden="true">0</span><span class="brand-right">Knocks</span></h1>
+    <button class="history" id="history">History</button>
     <button class="theme-toggle" id="theme-toggle" aria-label="Toggle theme"></button>
   </header>
 
+  <section class="quick" aria-label="Quick conversion">
+    <div class="search">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      <input type="search" id="query" maxlength="160" autocomplete="off" spellcheck="false" aria-label="Convert units" aria-keyshortcuts="/" placeholder="Convert units, like 5'11 to cm">
+      <kbd>/</kbd>
+    </div>
+    <div class="response">
+      <span id="hint">Try</span>
+      <output id="answer" for="query"></output>
+      <button id="copyAnswer" hidden>Copy</button>
+      <button class="example">72°F to °C</button>
+      <button class="example">1/2 in to mm</button>
+      <button class="example">120V 15A to W</button>
+    </div>
+  </section>
+  <dialog id="recent" aria-labelledby="historyTitle">
+    <header><h2 id="historyTitle">Recent conversions</h2><button id="closeHistory">Close</button></header>
+    <div id="records"></div>
+    <button id="clearHistory">Clear history</button>
+    <span id="historyStatus" role="status"></span>
+  </dialog>
+  <div id="toast" role="status"></div>
   <main class="grid" id="grid"></main>
 
   <noscript>
@@ -534,9 +623,9 @@
           { symbol: 'kg', name: 'Kilograms',  toBase: v => v,              fromBase: v => v },
           { symbol: 'g',  name: 'Grams',      toBase: v => v / 1000,       fromBase: v => v * 1000 },
           { symbol: 'mg', name: 'Milligrams', toBase: v => v / 1e6,        fromBase: v => v * 1e6 },
-          { symbol: 'lb', name: 'Pounds',     toBase: v => v * 0.453592,   fromBase: v => v / 0.453592 },
-          { symbol: 'oz', name: 'Ounces',     toBase: v => v * 0.0283495,  fromBase: v => v / 0.0283495 },
-          { symbol: 'st', name: 'Stone',      toBase: v => v * 6.35029,    fromBase: v => v / 6.35029 },
+          { symbol: 'lb', name: 'Pounds',     toBase: v => v * 0.45359237,   fromBase: v => v / 0.45359237 },
+          { symbol: 'oz', name: 'Ounces',     toBase: v => v * 0.028349523125,  fromBase: v => v / 0.028349523125 },
+          { symbol: 'st', name: 'Stone',      toBase: v => v * 6.35029318,    fromBase: v => v / 6.35029318 },
         ]
       },
       {
@@ -544,7 +633,7 @@
         defaultLeft: '\u00B0C', defaultRight: '\u00B0F', defaultValue: 20,
         units: [
           { symbol: '\u00B0C', name: 'Celsius',    toBase: v => v + 273.15,                fromBase: v => v - 273.15 },
-          { symbol: '\u00B0F', name: 'Fahrenheit', toBase: v => (v - 32) * 5 / 9 + 273.15, fromBase: v => (v - 273.15) * 9 / 5 + 32 },
+          { symbol: '\u00B0F', name: 'Fahrenheit', toBase: v => (v - 32) * 5 / 9 + 273.15, fromBase: v => (v - (273.15 - 32 * 5 / 9)) * 9 / 5 },
           { symbol: 'K',  name: 'Kelvin',          toBase: v => v,                          fromBase: v => v },
         ]
       },
@@ -554,11 +643,11 @@
         units: [
           { symbol: 'L',     name: 'Liters',        toBase: v => v,              fromBase: v => v },
           { symbol: 'mL',    name: 'Milliliters',    toBase: v => v / 1000,       fromBase: v => v * 1000 },
-          { symbol: 'gal',   name: 'Gallons',        toBase: v => v * 3.78541,    fromBase: v => v / 3.78541 },
-          { symbol: 'qt',    name: 'Quarts',         toBase: v => v * 0.946353,   fromBase: v => v / 0.946353 },
-          { symbol: 'pt',    name: 'Pints',          toBase: v => v * 0.473176,   fromBase: v => v / 0.473176 },
-          { symbol: 'fl oz', name: 'Fluid Ounces',   toBase: v => v * 0.0295735,  fromBase: v => v / 0.0295735 },
-          { symbol: 'cup',   name: 'Cups',           toBase: v => v * 0.236588,   fromBase: v => v / 0.236588 },
+          { symbol: 'gal',   name: 'Gallons',        toBase: v => v * 3.785411784,    fromBase: v => v / 3.785411784 },
+          { symbol: 'qt',    name: 'Quarts',         toBase: v => v * 0.946352946,   fromBase: v => v / 0.946352946 },
+          { symbol: 'pt',    name: 'Pints',          toBase: v => v * 0.473176473,   fromBase: v => v / 0.473176473 },
+          { symbol: 'fl oz', name: 'Fluid Ounces',   toBase: v => v * 0.0295735295625,  fromBase: v => v / 0.0295735295625 },
+          { symbol: 'cup',   name: 'Cups',           toBase: v => v * 0.2365882365,   fromBase: v => v / 0.2365882365 },
         ]
       },
       {
@@ -568,10 +657,10 @@
           { symbol: 'm\u00B2',  name: 'Sq Meters',      toBase: v => v,              fromBase: v => v },
           { symbol: 'km\u00B2', name: 'Sq Kilometers',   toBase: v => v * 1e6,        fromBase: v => v / 1e6 },
           { symbol: 'cm\u00B2', name: 'Sq Centimeters',  toBase: v => v / 1e4,        fromBase: v => v * 1e4 },
-          { symbol: 'ft\u00B2', name: 'Sq Feet',         toBase: v => v * 0.092903,   fromBase: v => v / 0.092903 },
+          { symbol: 'ft\u00B2', name: 'Sq Feet',         toBase: v => v * 0.09290304,   fromBase: v => v / 0.09290304 },
           { symbol: 'in\u00B2', name: 'Sq Inches',       toBase: v => v * 0.00064516, fromBase: v => v / 0.00064516 },
-          { symbol: 'yd\u00B2', name: 'Sq Yards',        toBase: v => v * 0.836127,   fromBase: v => v / 0.836127 },
-          { symbol: 'ac',  name: 'Acres',           toBase: v => v * 4046.86,    fromBase: v => v / 4046.86 },
+          { symbol: 'yd\u00B2', name: 'Sq Yards',        toBase: v => v * 0.83612736,   fromBase: v => v / 0.83612736 },
+          { symbol: 'ac',  name: 'Acres',           toBase: v => v * 4046.8564224,    fromBase: v => v / 4046.8564224 },
           { symbol: 'ha',  name: 'Hectares',        toBase: v => v * 10000,      fromBase: v => v / 10000 },
         ]
       },
@@ -623,10 +712,14 @@
         defaultLeft: 'GB', defaultRight: 'MB', defaultValue: 1,
         units: [
           { symbol: 'B',  name: 'Bytes',     toBase: v => v,                  fromBase: v => v },
-          { symbol: 'KB', name: 'Kilobytes', toBase: v => v * 1024,           fromBase: v => v / 1024 },
-          { symbol: 'MB', name: 'Megabytes', toBase: v => v * 1048576,        fromBase: v => v / 1048576 },
-          { symbol: 'GB', name: 'Gigabytes', toBase: v => v * 1073741824,     fromBase: v => v / 1073741824 },
-          { symbol: 'TB', name: 'Terabytes', toBase: v => v * 1099511627776,  fromBase: v => v / 1099511627776 },
+          { symbol: 'KB', name: 'Kilobytes', toBase: v => v * 1000, fromBase: v => v / 1000 },
+          { symbol: 'MB', name: 'Megabytes', toBase: v => v * 1000000, fromBase: v => v / 1000000 },
+          { symbol: 'GB', name: 'Gigabytes', toBase: v => v * 1000000000, fromBase: v => v / 1000000000 },
+          { symbol: 'TB', name: 'Terabytes', toBase: v => v * 1000000000000, fromBase: v => v / 1000000000000 },
+          { symbol: 'KiB', name: 'Kibibytes', toBase: v => v * 1024, fromBase: v => v / 1024 },
+          { symbol: 'MiB', name: 'Mebibytes', toBase: v => v * 1048576, fromBase: v => v / 1048576 },
+          { symbol: 'GiB', name: 'Gibibytes', toBase: v => v * 1073741824, fromBase: v => v / 1073741824 },
+          { symbol: 'TiB', name: 'Tebibytes', toBase: v => v * 1099511627776, fromBase: v => v / 1099511627776 },
         ]
       },
       {
@@ -649,28 +742,127 @@
     const state = {};
     const lastEdited = {};
 
-    /* ── Formatting: precise but clean ── */
+    // Accept complete numbers only. In particular, never truncate a pasted value at a comma.
+    const numeric = /[+-]?(?:(?:\d+ +)?\d+\/\d+|(?:(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?)/i;
+    const complete = new RegExp('^' + numeric.source + '$', 'i');
+
+    function number(raw) {
+      const s = raw.trim().replace(/−/g, '-');
+      if (!complete.test(s)) return NaN;
+      if (!s.includes('/')) return Number(s.replace(/,/g, ''));
+      const [whole, top, bottom] = s.replace(/^[+-]/, '').split(/ +|\//).map(Number);
+      const value = bottom === undefined ? whole / top : whole + top / bottom;
+      return s.startsWith('-') ? -value : value;
+    }
 
     function fmt(n) {
       if (!Number.isFinite(n)) return '';
-      if (n === 0) return '0';
-      const a = Math.abs(n);
-      if (a >= 100000) return parseFloat(n.toPrecision(6)).toString();
-      if (a >= 1)      return parseFloat(n.toFixed(4)).toString();
-      return parseFloat(n.toPrecision(4)).toString();
+      return String(Number(n.toPrecision(7)));
     }
 
+    const units = new Map();
+    const aliases = {
+      ft:['foot', "'"], in:['inch','"'], lb:['lbs'], oz:['ozs'], '°C':['c'], '°F':['f'],
+      'km/h':['kph','kmh','kilometers per hour'], 'm/s':['meters per second'],
+      'fl oz':['floz'], hr:['h','hrs'], min:['mins'], s:['sec','secs'], wk:['wks'], yr:['yrs'],
+      V:['volt','volts'], A:['amp','amps','ampere','amperes'], Wh:['watt hours','watt hour']
+    };
+    function normalize(s) {
+      return s.toLowerCase().replace(/metres?\b/g, 'meter').replace(/litres?\b/g, 'liter')
+        .replace(/square /g, 'sq ').replace(/²/g,'2').replace(/\s+/g, '');
+    }
+    for (const cat of [...categories, {id:'electrical', units:[{symbol:'V'}, {symbol:'A'}]}]) {
+      for (const unit of cat.units) {
+        const {symbol, name = symbol} = unit;
+        const names = [symbol, name, ...(aliases[symbol] || [])];
+        if (name.endsWith('s') && !['°C','in','in²'].includes(symbol)) names.push(name.slice(0,-1));
+        if (symbol.endsWith('²')) names.push('sq' + symbol.slice(0,-1));
+        if (symbol === 'ft²') names.push('sq foot');
+        if (symbol === 'in²') names.push('sq inch');
+        for (const key of names) units.set(normalize(key), {...unit, category:cat.id});
+      }
+    }
+
+    function solveElectrical(values, target) {
+      if (target === 'W') return values.V * values.A;
+      return values.W / (target === 'V' ? values.A : values.V);
+    }
+
+    const leadingNumber = new RegExp('^' + numeric.source, 'i');
+    function queryResult(raw) {
+      if (/(?:^|[\d\s])[KMGT]i?b\b/.test(raw)) return; // Avoid mistaking Mb for MB.
+      const query = raw.trim().toLowerCase().replace(/[′’]/g,"'").replace(/[″”]/g,'"')
+        .replace(/−/g,'-').replace(/\s+/g,' ').replace(/^convert /,'').replace(/watt-hours?/g,'wh')
+        .replace(/(feet|ft|hours?|hrs?|minutes?|mins?|pounds?|lbs?) and /g,'$1 ').replace(/\?$/,'');
+      const parts = query.match(/^(.+) (?:to|in|into|as) (.+)$/);
+      if (!parts) return;
+      let source = parts[1];
+      const target = units.get(normalize(parts[2]));
+      if (!target) return;
+      const dimensions = source.match(/^(.+?)\s*[x×*]\s*(.+)$/);
+      let multiplier = 1;
+      if (dimensions && target.category === 'area') {
+        multiplier = number(dimensions[1]);
+        source = dimensions[2];
+      } else if (dimensions) {
+        if (!['V','A','W'].includes(target.symbol)) return;
+        source = dimensions[1] + ' ' + dimensions[2];
+      }
+      const terms = [];
+      while (source && terms.length < 8) {
+        const token = source.match(leadingNumber)?.[0];
+        if (!token) return;
+        source = source.slice(token.length).trim();
+        const label = source.match(/^(?:[a-z]+2(?= |$)|[^\d+.,-]+)/)?.[0];
+        const implicitInches = !source && terms.length === 1 && terms[0].unit.symbol === 'ft';
+        const unit = units.get(normalize(label || (implicitInches ? 'in' : '')));
+        const value = number(token);
+        if (!unit || !Number.isFinite(value)) return;
+        terms.push({unit,value});
+        source = source.slice(label?.length || 0).trim();
+      }
+      if (source || !terms.length) return;
+      let result;
+      if (terms.length === 2 && new Set([target.symbol,...terms.map(t=>t.unit.symbol)]).size === 3 &&
+          [target.symbol,...terms.map(t=>t.unit.symbol)].every(s=>['V','A','W'].includes(s))) {
+        result = solveElectrical(Object.fromEntries(terms.map(t=>[t.unit.symbol,t.value])), target.symbol);
+      } else if (dimensions) {
+        const [{unit,value}] = terms;
+        if (target.category !== 'area' || terms.length !== 1 || !['m','km','cm','ft','in','yd'].includes(unit.symbol)) return;
+        result = target.fromBase(unit.toBase(value) * unit.toBase(multiplier));
+      } else {
+        if (terms.some(t=>t.unit.category !== target.category) || !target.fromBase) return;
+        if (terms.length > 1 && (!['length','time','weight','volume'].includes(target.category) ||
+            terms.some(t=>t.value < 0))) return;
+        result = target.fromBase(terms.reduce((sum,t)=>sum+t.unit.toBase(t.value),0));
+      }
+      if (Number.isFinite(result)) return {value:fmt(result), symbol:target.symbol};
+    }
+
+
+    function read(key, fallback) {
+      try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
+      catch { return fallback; }
+    }
+    function save(key, value) {
+      try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
+    }
+    const preferences = read('units', {});
     /* ── Build tiles ── */
 
     const grid = document.getElementById('grid');
     const TILE_ANIMATION_STAGGER_MS = 40;
 
     categories.forEach((cat, i) => {
-      state[cat.id] = { left: cat.defaultLeft, right: cat.defaultRight };
+      const saved = preferences[cat.id];
+      const preferred = (side, fallback)=>cat.units.some(u=>u.symbol===saved?.[side]) ? saved[side] : fallback;
+      const left = preferred('left', cat.defaultLeft);
+      const right = preferred('right', cat.defaultRight);
+      state[cat.id] = {left, right};
       lastEdited[cat.id] = 'left';
 
-      const leftUnit = cat.units.find(u => u.symbol === cat.defaultLeft);
-      const rightUnit = cat.units.find(u => u.symbol === cat.defaultRight);
+      const leftUnit = cat.units.find(u => u.symbol === left);
+      const rightUnit = cat.units.find(u => u.symbol === right);
       const leftVal = cat.defaultValue;
       const rightVal = fmt(rightUnit.fromBase(leftUnit.toBase(leftVal)));
 
@@ -683,19 +875,19 @@
         <span class="cat">${cat.label}</span>
         <div class="pair">
           <div class="side">
-            <input type="text" inputmode="decimal"
+            <input type="text" maxlength="60" inputmode="decimal"
                    data-id="${cat.id}" data-side="left"
                    value="${leftVal}" aria-label="${leftUnit.name} value">
             <button class="unit-btn" data-id="${cat.id}" data-side="left"
-                    aria-haspopup="listbox" aria-expanded="false">${cat.defaultLeft}</button>
+                    aria-haspopup="listbox" aria-expanded="false">${left}</button>
           </div>
-          <span class="mid">\u21C4</span>
+          <button class="mid" aria-label="Swap ${cat.label} units">⇄</button>
           <div class="side">
-            <input type="text" inputmode="decimal"
+            <input type="text" maxlength="60" inputmode="decimal"
                    data-id="${cat.id}" data-side="right"
                    value="${rightVal}" aria-label="${rightUnit.name} value">
             <button class="unit-btn" data-id="${cat.id}" data-side="right"
-                    aria-haspopup="listbox" aria-expanded="false">${cat.defaultRight}</button>
+                    aria-haspopup="listbox" aria-expanded="false">${right}</button>
           </div>
         </div>`;
       grid.appendChild(tile);
@@ -712,21 +904,21 @@
         <span class="cat">Electrical</span>
         <div class="pair trio">
           <div class="side">
-            <input type="text" inputmode="decimal"
+            <input type="text" maxlength="60" inputmode="decimal"
                    data-id="electrical" data-field="v"
                    value="120" aria-label="Volts value">
             <span class="unit-label">V</span>
           </div>
           <span class="mid">\u00D7</span>
           <div class="side">
-            <input type="text" inputmode="decimal"
+            <input type="text" maxlength="60" inputmode="decimal"
                    data-id="electrical" data-field="a"
                    value="1" aria-label="Amps value">
             <span class="unit-label">A</span>
           </div>
           <span class="mid">=</span>
           <div class="side">
-            <input type="text" inputmode="decimal"
+            <input type="text" maxlength="60" inputmode="decimal"
                    data-id="electrical" data-field="w"
                    value="120" aria-label="Watts value">
             <span class="unit-label">W</span>
@@ -749,34 +941,169 @@
       }
     }
 
-    function computeElectrical() {
-      const vIn = grid.querySelector('input[data-id="electrical"][data-field="v"]');
-      const aIn = grid.querySelector('input[data-id="electrical"][data-field="a"]');
-      const wIn = grid.querySelector('input[data-id="electrical"][data-field="w"]');
-      const v = parseFloat(vIn.value), a = parseFloat(aIn.value), w = parseFloat(wIn.value);
-      const toCompute = ['v', 'a', 'w'].find(f => !elecEdited.includes(f));
+    const byId = id => document.getElementById(id);
+    const query = byId('query');
+    const recent = byId('recent');
+    const jump = byId('jump');
+    let entries = read('history', []);
+    if (!Array.isArray(entries)) entries = [];
+    let toastTimer;
+    function notify(message) {
+      byId('toast').textContent = byId('historyStatus').textContent = '';
+      const node = byId(recent.open ? 'historyStatus' : 'toast');
+      clearTimeout(toastTimer);
+      node.textContent = message;
+      toastTimer = setTimeout(()=>node.textContent='',1800);
+    }
+    function remember(entry) {
+      if (!entry?.value) return;
+      entries = [entry,...entries.filter(e=>e?.label !== entry.label)].slice(0,20);
+      save('history',entries);
+    }
+    async function copy(entry) {
+      if (!entry?.value) return notify('Enter a valid value');
+      try {
+        await navigator.clipboard.writeText(entry.value);
+        notify('Copied ' + entry.value);
+      } catch { notify('Clipboard unavailable'); }
+    }
+    byId('history').onclick = () => {
+      const records = byId('records');
+      records.textContent = entries.length ? '' : 'Your conversions will appear here.';
+      byId('clearHistory').hidden = !entries.length;
+      for (const entry of entries) {
+        if (!entry?.label) continue;
+        const row = document.createElement('div');
+        row.className = 'record';
+        row.textContent = entry.label;
+        const button = document.createElement('button');
+        button.textContent = 'Copy';
+        button.onclick = ()=>copy(entry);
+        row.append(button);
+        records.append(row);
+      }
+      recent.showModal();
+    };
+    byId('closeHistory').onclick = ()=>recent.close();
+    byId('clearHistory').onclick = ()=>{
+      entries = [];
+      save('history',entries);
+      recent.close();
+    };
 
-      if (toCompute === 'w' && !isNaN(v) && !isNaN(a)) {
-        wIn.value = fmt(v * a);
-      } else if (toCompute === 'v' && !isNaN(w) && !isNaN(a) && a !== 0) {
-        vIn.value = fmt(w / a);
-      } else if (toCompute === 'a' && !isNaN(w) && !isNaN(v) && v !== 0) {
-        aIn.value = fmt(w / v);
-      } else {
-        wIn.value = '';
+    function quickEntry() {
+      const result = queryResult(query.value);
+      if (result) return {value:result.value, label:query.value.trim()+' = '+result.value+' '+result.symbol};
+    }
+    function showResult() {
+      const result = queryResult(query.value);
+      const empty = !query.value.trim();
+      byId('answer').textContent = result ? result.value+' '+result.symbol : '';
+      byId('hint').textContent = empty ? 'Try' : result ? '' : 'Use matching units, like 10 kg to lb';
+      byId('hint').hidden = !!result;
+      byId('copyAnswer').hidden = !result;
+      document.querySelectorAll('.example').forEach(b=>b.hidden=!empty);
+    }
+    query.oninput = showResult;
+    query.onchange = ()=>remember(quickEntry());
+    byId('copyAnswer').onclick = ()=>copy(quickEntry());
+    document.querySelectorAll('.example').forEach(button=>button.onclick=()=>{
+      query.value = button.textContent;
+      showResult();
+      remember(quickEntry());
+      query.focus();
+      query.select();
+    });
+    document.addEventListener('keydown',e=>{
+      if (recent.open || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === '/' && e.target.tagName !== 'INPUT') {
+        e.preventDefault();
+        closeDropdown();
+        query.focus();
+        query.select();
+        window.scrollTo(0,0);
+      } else if (e.key === 'Enter' && e.target.tagName === 'INPUT') {
+        e.target.blur();
+        if (e.target === query) remember(quickEntry());
+      }
+    });
+
+    const tiles = [...grid.children];
+    tiles.forEach((tile,index)=>{
+      const label = tile.querySelector('.cat').textContent;
+      jump.add(new Option(label,index));
+      const btn = document.createElement('button');
+      btn.className='copy';
+      btn.textContent='Copy';
+      btn.setAttribute('aria-label','Copy '+label+' result');
+      btn.onclick=()=>{
+        const entry = tileEntry(tile);
+        remember(entry);
+        copy(entry);
+      };
+      tile.append(btn);
+    });
+    jump.onchange = ()=>{
+      if (jump.value === 'top') window.scrollTo(0,0);
+      else tiles[Number(jump.value)].scrollIntoView({block:'start'});
+      jump.selectedIndex=0;
+    };
+
+    function tileEntry(tile) {
+      const inputs = [...tile.querySelectorAll('input')];
+      if (!inputs.every(i=>Number.isFinite(number(i.value)))) return;
+      const id = inputs[0].dataset.id;
+      if (id === 'electrical') {
+        const [v,a,w] = inputs;
+        return {value:inputs.find(i=>!elecEdited.includes(i.dataset.field)).value,
+          label:v.value+' V × '+a.value+' A = '+w.value+' W'};
+      }
+      if (lastEdited[id] === 'right') inputs.reverse();
+      const [from,to] = inputs;
+      return {value:to.value,label:from.value+' '+state[id][from.dataset.side]+' = '+to.value+' '+state[id][to.dataset.side]};
+    }
+
+    function resizeValues(tile) {
+      for (const input of tile.querySelectorAll('input')) {
+        input.style.fontSize='';
+        if (input.scrollWidth > input.clientWidth) {
+          const size = parseFloat(getComputedStyle(input).fontSize);
+          input.style.fontSize = Math.max(14,Math.floor(size*input.clientWidth/input.scrollWidth))+'px';
+        }
       }
     }
+    const observer = new ResizeObserver(items=>items.forEach(item=>resizeValues(item.target)));
+    tiles.forEach(tile=>observer.observe(tile));
+    document.fonts.ready.then(()=>tiles.forEach(resizeValues));
 
-    /* ── Conversion engine ── */
-
-    function convert(id, side, value) {
-      const cat = categories.find(c => c.id === id);
-      const fromUnit = cat.units.find(u => u.symbol === state[id][side]);
-      const toSide = side === 'left' ? 'right' : 'left';
-      const toUnit = cat.units.find(u => u.symbol === state[id][toSide]);
-      const result = toUnit.fromBase(fromUnit.toBase(value));
-      grid.querySelector(`input[data-id="${id}"][data-side="${toSide}"]`).value = fmt(result);
+    function updateTile(input) {
+      const {id,side,field} = input.dataset;
+      const tile = input.closest('.tile');
+      const value = number(input.value);
+      if (field) {
+        trackElecField(field);
+        const fields = [...tile.querySelectorAll('input')];
+        const output = fields.find(i=>!elecEdited.includes(i.dataset.field));
+        const values = Object.fromEntries(fields.map(i=>[i.dataset.field.toUpperCase(),number(i.value)]));
+        output.value = fmt(solveElectrical(values,output.dataset.field.toUpperCase()));
+        output.removeAttribute('aria-invalid');
+      } else {
+        lastEdited[id] = side;
+        const cat = categories.find(c=>c.id===id);
+        const unit = key=>cat.units.find(u=>u.symbol===state[id][key]);
+        const other = side === 'left' ? 'right' : 'left';
+        const output = tile.querySelector('input[data-side="'+other+'"]');
+        output.value = fmt(unit(other).fromBase(unit(side).toBase(value)));
+        output.removeAttribute('aria-invalid');
+      }
+      input.setAttribute('aria-invalid',String(!!input.value && !Number.isFinite(value)));
+      resizeValues(tile);
     }
+    grid.addEventListener('input', e=>updateTile(e.target));
+    grid.addEventListener('change', e=>{
+      if (e.target.getAttribute('aria-invalid')==='true') notify('Use a number or fraction');
+      remember(tileEntry(e.target.closest('.tile')));
+    });
 
     /* ── Dropdown management ── */
 
@@ -816,6 +1143,7 @@
 
       /* Open above if dropdown clips below viewport */
       const rect = dropdown.getBoundingClientRect();
+      dropdown.style.marginLeft = Math.max(6-rect.left,Math.min(0,innerWidth-6-rect.right))+'px';
       if (rect.bottom > window.innerHeight) {
         dropdown.classList.add('above');
       }
@@ -825,7 +1153,10 @@
 
       /* Focus selected option for keyboard users */
       const selected = dropdown.querySelector('[aria-selected="true"]');
-      if (selected) selected.focus();
+      if (selected) {
+        dropdown.scrollTop = selected.offsetTop - dropdown.clientHeight / 2;
+        selected.focus({preventScroll:true});
+      }
     }
 
     function closeDropdown() {
@@ -836,60 +1167,33 @@
       activeDropdown = null;
     }
 
-    function selectUnit(catId, side, symbol) {
-      state[catId][side] = symbol;
-
-      /* Update button text */
-      const btn = grid.querySelector(`.unit-btn[data-id="${catId}"][data-side="${side}"]`);
-      btn.textContent = symbol;
-
-      /* Update aria-label on corresponding input */
-      const cat = categories.find(c => c.id === catId);
-      const unit = cat.units.find(u => u.symbol === symbol);
-      const input = grid.querySelector(`input[data-id="${catId}"][data-side="${side}"]`);
-      input.setAttribute('aria-label', `${unit.name} value`);
-
-      /* Re-convert using last-edited side as source of truth */
-      const sourceSide = lastEdited[catId];
-      const sourceInput = grid.querySelector(`input[data-id="${catId}"][data-side="${sourceSide}"]`);
-      const val = parseFloat(sourceInput.value);
-      if (!isNaN(val)) convert(catId, sourceSide, val);
-
-      closeDropdown();
-      btn.focus();
+    function applyUnits(id, tile) {
+      const cat = categories.find(c=>c.id===id);
+      for (const side of ['left','right']) {
+        const unit = cat.units.find(u=>u.symbol===state[id][side]);
+        tile.querySelector('button[data-side="'+side+'"]').textContent = unit.symbol;
+        tile.querySelector('input[data-side="'+side+'"]').setAttribute('aria-label',unit.name+' value');
+      }
+      updateTile(tile.querySelector('input[data-side="'+lastEdited[id]+'"]'));
+      save('units',state);
+      remember(tileEntry(tile));
     }
 
-    /* ── Event delegation ── */
+    function selectUnit(id, side, symbol) {
+      const {button,tile} = activeDropdown;
+      closeDropdown();
+      state[id][side] = symbol;
+      applyUnits(id,tile);
+      button.focus();
+    }
 
-    /* Real-time conversion on every keystroke */
-    grid.addEventListener('input', (e) => {
-      if (e.target.tagName !== 'INPUT') return;
-      const { id, side, field } = e.target.dataset;
-
-      /* Electrical calculator */
-      if (id === 'electrical') {
-        trackElecField(field);
-        const raw = e.target.value.trim();
-        if (raw === '' || raw === '-' || raw === '.') {
-          const toCompute = ['v', 'a', 'w'].find(f => !elecEdited.includes(f));
-          grid.querySelector(`input[data-id="electrical"][data-field="${toCompute}"]`).value = '';
-          return;
-        }
-        computeElectrical();
-        return;
-      }
-
-      /* Standard converter */
-      lastEdited[id] = side;
-      const raw = e.target.value.trim();
-      if (raw === '' || raw === '-' || raw === '.') {
-        grid.querySelector(
-          `input[data-id="${id}"][data-side="${side === 'left' ? 'right' : 'left'}"]`
-        ).value = '';
-        return;
-      }
-      const val = parseFloat(raw);
-      if (!isNaN(val)) convert(id, side, val);
+    grid.addEventListener('click',e=>{
+      if (!e.target.closest('button.mid')) return;
+      const tile = e.target.closest('.tile');
+      const id = tile.querySelector('input').dataset.id;
+      const {left,right} = state[id];
+      state[id] = {left:right,right:left};
+      applyUnits(id,tile);
     });
 
     /* Select all on focus for quick re-entry */
@@ -985,7 +1289,7 @@
       btn.addEventListener('click', () => {
         const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
         root.setAttribute('data-theme', next);
-        localStorage.setItem('theme', next);
+        try { localStorage.setItem('theme', next); } catch {}
         update();
       });
       update();
